@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>奇妙的空氣 — 互動翻轉學習卡</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入可愛圓潤的繁體中文字體 (Zen Maru Gothic & Noto Sans TC) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cute: ['"Zen Maru Gothic"', '"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        pastel: {
+                            pink: '#FFD6E0',
+                            pinkDark: '#FF9EB5',
+                            blue: '#C4FAF8',
+                            blueDark: '#85E3FF',
+                            yellow: '#FFF5BA',
+                            yellowDark: '#FFE66D',
+                            purple: '#E2D1F9',
+                            purpleDark: '#C2A3F5',
+                            mint: '#D4F8E8',
+                            mintDark: '#8CE6BE',
+                            peach: '#FFE5D9',
+                            text: '#5A4A66'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #FFF0F5 0%, #E0F7FA 50%, #F3E5F5 100%);
+            min-height: 100vh;
+            color: #5A4A66;
+            overflow-x: hidden;
+        }
+
+        /* 3D 翻轉卡片效果 */
+        .perspective-1000 {
+            perspective: 1200px;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .card-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 2rem;
+            box-shadow: 0 12px 30px rgba(154, 130, 180, 0.18), 0 4px 10px rgba(154, 130, 180, 0.1);
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* 可愛漂浮雲朵背景動畫 */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) translateX(0px); }
+            50% { transform: translateY(-12px) translateX(6px); }
+        }
+        .animate-float-slow {
+            animation: float 7s ease-in-out infinite;
+        }
+        .animate-float-medium {
+            animation: float 5s ease-in-out infinite reverse;
+        }
+
+        /* 抽卡彈跳動畫 */
+        @keyframes popIn {
+            0% { transform: scale(0.9) translateY(15px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* 隱藏捲軸但保持可捲動 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 按鈕可愛立體壓感 */
+        .btn-bubble {
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0,0,0,0.08);
+        }
+        .btn-bubble:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0,0,0,0.08);
+        }
+    </style>
+</head>
+<body class="relative flex flex-col items-center justify-between py-6 px-4 sm:px-6">
+
+    <!-- 裝飾用粉彩雲朵與泡泡背景 -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+        <div class="absolute top-6 left-4 text-6xl opacity-60 animate-float-slow">☁️</div>
+        <div class="absolute top-20 right-6 text-5xl opacity-50 animate-float-medium">🫧</div>
+        <div class="absolute bottom-16 left-8 text-5xl opacity-50 animate-float-medium">🎈</div>
+        <div class="absolute bottom-8 right-10 text-6xl opacity-60 animate-float-slow">💨</div>
+        <div class="absolute top-1/2 left-2 text-4xl opacity-40 animate-float-slow">✨</div>
+        <div class="absolute top-1/3 right-4 text-4xl opacity-40 animate-float-medium">🌬️</div>
+    </div>
+
+    <!-- 頂部標題與進度列 -->
+    <header class="w-full max-w-2xl text-center mb-4">
+        <div class="inline-flex items-center gap-2 bg-white/80 backdrop-blur-sm px-4 py-1.5 rounded-full shadow-sm border-2 border-pastel-pink mb-3">
+            <span class="text-lg">🌸</span>
+            <span class="text-sm font-bold text-pink-500 tracking-wide">三年級自然 • 單元三</span>
+            <span class="text-lg">🌸</span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-black text-[#5A4A66] drop-shadow-sm tracking-wide">
+            奇妙的空氣 <span class="text-sky-400">翻轉學習卡</span>
+        </h1>
+        <p class="text-sm sm:text-base text-[#7E6B8F] mt-1 font-medium">
+            點選「🎲 隨機抽題」，想好答案後點擊卡片翻轉看解答與原理！
+        </p>
+
+        <!-- 主題篩選標籤 -->
+        <div id="categoryFilters" class="flex flex-wrap justify-center gap-2 mt-4">
+            <!-- 由 JS 動態產生 -->
+        </div>
+    </header>
+
+    <!-- 中央主要互動區 -->
+    <main class="w-full max-w-xl flex flex-col items-center my-2 flex-grow justify-center">
+        
+        <!-- 進度與題數提示 -->
+        <div class="w-full flex items-center justify-between px-3 mb-2 text-sm font-bold text-[#7E6B8F]">
+            <span id="cardCounter" class="bg-white/70 px-3 py-1 rounded-full shadow-sm">第 1 / 12 題</span>
+            <span id="drawnBadge" class="bg-pastel-mint px-3 py-1 rounded-full text-emerald-700 shadow-sm">已練習 0 題 ✨</span>
+        </div>
+
+        <!-- 3D 翻轉卡片容器 -->
+        <div id="cardWrapper" class="perspective-1000 w-full h-[380px] sm:h-[410px] mb-6 animate-pop">
+            <div id="flashcard" class="card-inner" onclick="flipCard()">
+                
+                <!-- 卡片正面 (題目) -->
+                <div class="card-face bg-white border-4 border-pastel-pink flex flex-col justify-between p-6 sm:p-8 select-none">
+                    <!-- 頂部標籤與圖示 -->
+                    <div class="flex items-center justify-between">
+                        <span id="frontCategory" class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold bg-pastel-yellow text-amber-700 border border-pastel-yellowDark">
+                            空氣在哪裡
+                        </span>
+                        <span id="frontIcon" class="text-3xl sm:text-4xl drop-shadow-sm">🫧</span>
+                    </div>
+
+                    <!-- 題目文字 -->
+                    <div class="flex-grow flex flex-col items-center justify-center text-center my-2 overflow-y-auto no-scrollbar">
+                        <div class="text-xs font-bold text-pink-400 tracking-widest mb-2 uppercase">QUESTION • 動動腦</div>
+                        <h2 id="frontQuestion" class="text-xl sm:text-2xl font-bold text-[#4A3B55] leading-relaxed">
+                            題目載入中...
+                        </h2>
+                        <!-- 選項提示（若有） -->
+                        <p id="frontHint" class="mt-3 text-xs sm:text-sm text-[#8E7C9F] bg-purple-50 px-3 py-1.5 rounded-xl hidden">
+                        </p>
+                    </div>
+
+                    <!-- 底部提示 -->
+                    <div class="flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-pink-400 bg-pink-50 py-2 rounded-2xl">
+                        <span>👆</span>
+                        <span>想好答案了嗎？點我翻轉卡片！</span>
+                    </div>
+                </div>
+
+                <!-- 卡片背面 (答案與原理解釋) -->
+                <div class="card-face card-back bg-gradient-to-br from-[#F0FFF8] via-white to-[#F0F8FF] border-4 border-pastel-mintDark flex flex-col justify-between p-6 sm:p-8 select-none">
+                    <!-- 頂部標籤 -->
+                    <div class="flex items-center justify-between">
+                        <span class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold bg-pastel-mint text-emerald-700 border border-pastel-mintDark">
+                            ✨ 正確答案與原理
+                        </span>
+                        <span id="backIcon" class="text-2xl sm:text-3xl">💡</span>
+                    </div>
+
+                    <!-- 答案與原理解釋內容 -->
+                    <div class="flex-grow flex flex-col justify-center my-2 overflow-y-auto no-scrollbar space-y-3">
+                        <div class="bg-emerald-50/90 border-2 border-emerald-200 rounded-2xl p-3.5 sm:p-4 text-center shadow-inner">
+                            <div class="text-xs font-bold text-emerald-600 mb-1">✅ 解答</div>
+                            <div id="backAnswer" class="text-lg sm:text-xl font-black text-emerald-800 leading-snug">
+                                答案載入中...
+                            </div>
+                        </div>
+
+                        <div class="bg-sky-50/90 border-2 border-sky-100 rounded-2xl p-3.5 sm:p-4">
+                            <div class="text-xs font-bold text-sky-600 mb-1 flex items-center gap-1">
+                                <span>🔬</span> 原理解釋
+                            </div>
+                            <p id="backExplanation" class="text-sm sm:text-base text-[#4A3B55] leading-relaxed font-medium">
+                                原理解釋載入中...
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 底部提示 -->
+                    <div class="flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-emerald-500 bg-emerald-50 py-2 rounded-2xl">
+                        <span>🔄</span>
+                        <span>點我翻回題目面</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 控制按鈕區 -->
+        <div class="w-full flex flex-wrap items-center justify-center gap-3">
+            <button onclick="prevCard()" class="btn-bubble bg-white hover:bg-purple-50 text-[#5A4A66] font-bold px-4 py-3 rounded-2xl border-2 border-pastel-purple flex items-center gap-1.5 text-sm sm:text-base">
+                <span>⬅️</span>
+                <span>上一題</span>
+            </button>
+
+            <button onclick="drawRandomCard()" class="btn-bubble bg-gradient-to-r from-[#FF9EB5] to-[#FFB7C5] hover:from-[#FF8AA6] hover:to-[#FFA5B8] text-white font-black px-6 py-3 rounded-2xl border-2 border-white flex items-center gap-2 text-base sm:text-lg shadow-md">
+                <span class="text-xl">🎲</span>
+                <span>隨機抽題</span>
+            </button>
+
+            <button onclick="flipCard()" class="btn-bubble bg-pastel-yellow hover:bg-yellow-200 text-amber-800 font-bold px-4 py-3 rounded-2xl border-2 border-pastel-yellowDark flex items-center gap-1.5 text-sm sm:text-base">
+                <span>🔄</span>
+                <span id="flipBtnText">翻轉看答案</span>
+            </button>
+
+            <button onclick="nextCard()" class="btn-bubble bg-white hover:bg-purple-50 text-[#5A4A66] font-bold px-4 py-3 rounded-2xl border-2 border-pastel-purple flex items-center gap-1.5 text-sm sm:text-base">
+                <span>下一題</span>
+                <span>➡️</span>
+            </button>
+        </div>
+
+    </main>
+
+    <!-- 頁尾小提醒 -->
+    <footer class="w-full max-w-2xl text-center mt-4 text-xs text-[#8E7C9F]">
+        <p class="bg-white/60 inline-block px-4 py-1.5 rounded-full">
+            💡 課堂小秘訣：也可以按鍵盤的 <kbd class="bg-white px-1.5 py-0.5 rounded border border-purple-200 font-bold">空白鍵</kbd> 翻牌，或 <kbd class="bg-white px-1.5 py-0.5 rounded border border-purple-200 font-bold">←</kbd> <kbd class="bg-white px-1.5 py-0.5 rounded border border-purple-200 font-bold">→</kbd> 切換題目喔！
+        </p>
+    </footer>
+
+    <script>
+        // 單元三「奇妙的空氣」完整題庫（共 23 題，已依需求移除原第 3、19 題）
+        const allCards = [
+            {
+                id: 1,
+                category: "空氣在哪裡",
+                icon: "🛍️",
+                question: "空氣看不見也摸不到，把裝滿空氣的塑膠袋捏緊放進水裡，稍微鬆開袋口擠壓，會看到什麼現象？",
+                hint: "提示：想一想水裡冒出了什麼？",
+                answer: "會有小氣泡從塑膠袋袋口跑出來！",
+                explanation: "這些冒出的小氣泡就是原本裝在塑膠袋裡的空氣。這證明了空氣雖然看不見、摸不著，但確實充滿在我們周圍，是無所不在的！"
+            },
+            {
+                id: 2,
+                category: "空氣在哪裡",
+                icon: "🧽",
+                question: "把乾海綿和乾粉筆放進水裡，為什麼會冒出許多氣泡？但塑膠尺卻不會呢？",
+                hint: "提示：觀察它們的外表和內部構造。",
+                answer: "因為海綿和粉筆裡面有「縫隙」，藏著空氣！",
+                explanation: "海綿有很多肉眼可見的大洞，粉筆看起來密密的但其實有許多微小的縫隙。水把藏在縫隙裡的空氣推出來就變成氣泡；塑膠尺沒有縫隙，所以不會冒氣泡。"
+            },
+            {
+                id: 3,
+                category: "空氣在哪裡",
+                icon: "🖍️",
+                question: "實驗時如果拿「無塵粉筆」或是「已經泡過水的粉筆」放進水裡，為什麼可能看不到氣泡？",
+                hint: "提示：粉筆裡面的縫隙發生了什麼變化？",
+                answer: "因為縫隙被填滿或破壞了！",
+                explanation: "有些無塵粉筆會加入蠟或黏著劑，把原本能儲存空氣的微小縫隙填滿了；而潮溼或泡過水的粉筆則已經被水占據縫隙，所以就不會冒出氣泡。"
+            },
+            {
+                id: 4,
+                category: "空氣在哪裡",
+                icon: "🧱",
+                question: "除了粉筆和海綿，還有哪些常見的日常用品放進水裡會冒出氣泡（藏有空氣）？",
+                hint: "提示：想想看泥土、麵包、菜瓜布或報紙！",
+                answer: "乾泥土塊、菜瓜布、瓦楞紙板、乾吐司、棉花、絲瓜絡等！",
+                explanation: "這些物品的內部都有許多微小的孔洞、縫隙或纖維間隙，未沾水前裡面都藏著空氣，放進水裡時要在「第一時間」仔細觀察氣泡喔！"
+            },
+            {
+                id: 5,
+                category: "空氣占空間",
+                icon: "🥛",
+                question: "把紙團緊緊塞進杯底，將杯子倒過來「垂直壓入水中」再垂直取出，杯底的紙團會溼嗎？",
+                hint: "提示：杯子裡原本裝著什麼？",
+                answer: "紙團不會溼（還是乾的）！",
+                explanation: "因為杯子裡充滿了空氣，空氣像石頭和水一樣「占有空間」，當杯子垂直壓入水中時，空氣跑不出去，把水擋在外面，所以水進不去杯底，紙團就不會溼。"
+            },
+            {
+                id: 6,
+                category: "空氣占空間",
+                icon: "🏓",
+                question: "水面上放一顆乒乓球，用空杯子垂直往下壓到底部，最後乒乓球會停在杯子裡的什麼位置？",
+                hint: "提示：乒乓球會浮在水面上，水位會被壓到哪裡呢？",
+                answer: "停在「杯口附近」（接近水底、遠離杯底）！",
+                explanation: "杯內的空氣占有空間，阻止水進入杯底，整個杯內的水位都被往下壓到杯口附近。因為乒乓球會浮在水面上，所以它會一直停留在杯口附近的水面上。"
+            },
+            {
+                id: 7,
+                category: "空氣占空間",
+                icon: "🐶",
+                question: "「折氣球小狗」的長條氣球，可以同時說明空氣的哪三個重要特性？",
+                hint: "提示：想一想打氣前與打氣後，以及扭轉氣球時的感覺。",
+                answer: "空氣「占有空間」、「沒有固定形狀」以及「可以被壓縮」！",
+                explanation: "打氣後氣球鼓起來證明空氣占有空間；隨扭轉改變形狀證明空氣無固定形狀；用力捏轉擠壓時氣球變小並有反彈阻力，證明空氣可以被壓縮（所以尾巴要預留空間以免爆破）。"
+            },
+            {
+                id: 8,
+                category: "空氣占空間",
+                icon: "🫧",
+                question: "把裝有空氣的杯子倒扣「斜斜地」放入水中，會看到什麼現象？",
+                hint: "提示：杯子歪掉了，裡面的空氣會怎麼樣？",
+                answer: "會有大氣泡從杯口冒出來，水也會流進杯子裡！",
+                explanation: "當杯子傾斜時，杯內的空氣有了可以逃跑的出口（較高的一側），空氣跑出去後，原本被空氣占據的空間空出來了，水就會順勢流進杯子裡。"
+            },
+            {
+                id: 9,
+                category: "空氣占空間",
+                icon: "🛟",
+                question: "生活中常見的「游泳圈」、「籃球」和「氣泡袋」，是利用空氣的什麼特性？",
+                hint: "提示：扁扁的物品充氣後會變怎麼樣？",
+                answer: "空氣「占有空間」且「沒有固定形狀」！",
+                explanation: "空氣沒有固定形狀，可以被填裝進不同形狀的物品中；因為空氣占有空間，充氣後可以把游泳圈或球的外皮撐起來變得鼓鼓的，具備浮力與彈性。"
+            },
+            {
+                id: 10,
+                category: "空氣流動成風",
+                icon: "🌬️",
+                question: "「風」是怎麼形成的？我們怎麼用注射筒來證明？",
+                hint: "提示：在注射筒前端貼一張小紙條，推動活塞試試看！",
+                answer: "「空氣流動」會形成風！",
+                explanation: "推動裝有空氣的注射筒活塞時，筒內的空氣被推擠快速流動，吹動了前端的紙條。而且空氣流動得越快，產生的風力就越強。"
+            },
+            {
+                id: 11,
+                category: "空氣流動成風",
+                icon: "🚩",
+                question: "我們可以從生活中的哪些現象，判斷「風的強弱」呢？",
+                hint: "提示：看看風車、國旗和頭髮！",
+                answer: "風車轉得越快、國旗飄得越高、頭髮飄動幅度越大，代表風越強！",
+                explanation: "風是由空氣流動形成的，當「空氣流動得越快」，產生的風力就越強，因此會讓物體轉動得越快或飄得越高。"
+            },
+            {
+                id: 12,
+                category: "空氣流動成風",
+                icon: "🎒",
+                question: "把裝滿空氣的塑膠袋捏緊袋口，改用「輕輕擠壓」對準自己的臉，為什麼會覺得涼涼的？",
+                hint: "提示：空氣從袋口跑出來變成了什麼？",
+                answer: "因為擠壓讓空氣流動，吹在臉上形成了「風」！",
+                explanation: "當我們擠壓塑膠袋時，袋內的空氣被迫流動並從小出口吹出來，形成的微風吹在臉上就會讓我們感受到空氣的存在與風的感覺。"
+            },
+            {
+                id: 13,
+                category: "空氣的壓縮",
+                icon: "💉",
+                question: "注射筒吸入空氣後，用手指緊緊堵住出口，用力下壓活塞再放開手，會發生什麼事？",
+                hint: "提示：活塞能被壓下去嗎？放開後呢？",
+                answer: "活塞可以被壓下去，放開後活塞會「自動彈回來」！",
+                explanation: "這證明了「空氣可以被壓縮」（體積變小），而且被壓縮的空氣具有彈性反彈力，鬆手後會把活塞推回原本的位置。"
+            },
+            {
+                id: 14,
+                category: "空氣的壓縮",
+                icon: "🎈",
+                question: "折 260 長條氣球小狗時，為什麼尾端一定要預留一段（約 5～8 公分）不充氣的空間？",
+                hint: "提示：扭轉氣球時，裡面的空氣會被推去哪裡？",
+                answer: "為了接收被壓縮、推擠過去的空氣，避免氣球爆開！",
+                explanation: "擰轉氣球時，被捏到的地方空間變小，裡面的空氣會被壓縮並推向後方；如果有預留空間就能緩衝壓力，否則壓力過大氣球就會「啵」一聲破掉。"
+            },
+            {
+                id: 15,
+                category: "空氣的壓縮",
+                icon: "👉",
+                question: "把注射筒拉滿空氣，用食指緊緊堵住出口後用力推活塞，接著「突然鬆開手指」，會發生什麼事？",
+                hint: "提示：會聽到什麼聲音？手指有什麼感覺？",
+                answer: "手指會感覺被氣流強力推開，並聽到清脆的「啵！」一聲！",
+                explanation: "這證明了密閉空氣被壓縮後，蘊含著極大的反彈力與快速流動的推力。一旦打開出口，累積的能量就會瞬間釋放出來！"
+            },
+            {
+                id: 16,
+                category: "空氣玩具",
+                icon: "🚀",
+                question: "用注射筒和胡蘿蔔片（或吸管、竹筷和溼棉花）製作「簡易空氣發射器」，是利用空氣的什麼特性？",
+                hint: "提示：為什麼用力推，前面的子彈會飛很遠？",
+                answer: "空氣「可以被壓縮」與「會流動（傳送力量）」！",
+                explanation: "用力推活塞或竹筷時，管內的密閉空氣被壓縮，累積的壓力會瞬間釋放、傳送力量並快速流動，將塞得緊緊的胡蘿蔔片或溼棉花團用力彈射出去！"
+            },
+            {
+                id: 17,
+                category: "空氣玩具",
+                icon: "📦",
+                question: "拍打紙箱製作的「空氣砲」可以把前方的紙杯吹倒，它是利用什麼科學原理？",
+                hint: "提示：拍打紙箱的瞬間，裡面的空氣怎麼了？",
+                answer: "壓縮紙箱裡的空氣，讓空氣從小洞快速噴出形成風！",
+                explanation: "手拍打紙箱側面使內部空間變小，用力壓縮裡面的空氣；被壓縮的空氣急著從唯一的小圓洞集中噴出，形成快速流動的風團，帶著力量推倒紙杯。"
+            },
+            {
+                id: 18,
+                category: "空氣玩具",
+                icon: "🏎️",
+                question: "把氣球吹大後不綁結直接放開（氣球火箭 / 噴氣飛橇），氣球為什麼會迅速飛出去？",
+                hint: "提示：空氣是往哪個方向噴出來的？",
+                answer: "氣球收縮壓縮內部空氣，空氣從開口噴出並傳送反作用推力！",
+                explanation: "氣球壁收縮擠壓內部的空氣，被壓縮的空氣從窄小的吹氣口快速流動噴出，傳送動力推動氣球往相反的方向前進。"
+            },
+            {
+                id: 19,
+                category: "空氣玩具",
+                icon: "🧲",
+                question: "沒有塗膠水的「吸盤」，為什麼可以牢牢吸在光滑的磁磚或玻璃上？",
+                hint: "提示：用力按壓吸盤時，裡面的空氣怎麼了？",
+                answer: "用力壓出吸盤裡的空氣後，外部的「空氣力量」把吸盤緊緊壓在牆上！",
+                explanation: "吸盤本身沒有吸力，按壓時裡面的空氣被擠出去，此時吸盤外面的空氣壓力大於內部，就會把吸盤緊緊壓在光滑平面上。只要掀起一角讓空氣跑進去，就能輕鬆取下！"
+            },
+            {
+                id: 20,
+                category: "乾淨空氣",
+                icon: "🌼",
+                question: "除了提供生物呼吸之外，空氣和大自然中的「風」還有哪些用途呢？",
+                hint: "提示：想想海邊的圖畫和蒲公英的故事。",
+                answer: "幫泳圈/球充氣、風帆航行、風力發電、幫助植物（蒲公英）傳播種子！",
+                explanation: "空氣對生物非常重要，植物行光合作用也需要二氧化碳。此外，人類也利用空氣的特性來充氣、發電，蒲公英則長有白色細毛狀的冠毛，靠風力把種子吹到遠方繁殖。"
+            },
+            {
+                id: 21,
+                category: "乾淨空氣",
+                icon: "🏭",
+                question: "生活中有哪些行為或來源會造成「空氣汙染」？",
+                hint: "提示：想想馬路上、工廠、農田和森林。",
+                answer: "汽機車與工廠排廢氣、燃燒稻草/金紙/廢棄物、砍伐森林造成塵土飛揚！",
+                explanation: "空氣汙染物可能來自自然界（如沙塵暴、火山活動），也可能來自人類活動（如排放廢氣、燃燒廢棄物），這些都會影響空氣品質並危害生物的健康。"
+            },
+            {
+                id: 22,
+                category: "乾淨空氣",
+                icon: "🏳️",
+                question: "校園裡懸掛的空氣品質旗幟（AQI），哪一種顏色代表適合戶外活動？看到紫色旗幟該怎麼辦？",
+                hint: "提示：紅綠燈的綠色代表什麼？紫色是非常不良喔！",
+                answer: "「綠色」適合戶外活動；「紫色」要暫停戶外活動！",
+                explanation: "AQI 用顏色區分空氣品質：綠色代表良好、黃色普通、橘色對敏感族群不健康、紅色不良、紫色非常不良（暫停戶外活動並戴口罩）。"
+            },
+            {
+                id: 23,
+                category: "乾淨空氣",
+                icon: "🌱",
+                question: "為了維護空氣清新乾淨，我們在日常生活中可以做哪些具體的行動？",
+                hint: "提示：從交通工具、發電方式和保護森林來想想看！",
+                answer: "多搭大眾運輸工具、騎腳踏車、使用環保發電（風力/太陽能）、少砍伐多種樹！",
+                explanation: "減少汽機車廢氣排放並多種樹，有助於減少空氣汙染與溫室效應，讓地球的空氣維持清新健康。"
+            }
+        ];
+
+        // 狀態管理
+        let currentCategory = "全部";
+        let filteredCards = [...allCards];
+        let currentIndex = 0;
+        let isFlipped = false;
+        let practicedIds = new Set();
+
+        // 取得所有分類
+        const categories = ["全部", ...new Set(allCards.map(c => c.category))];
+
+        // 初始化分類按鈕
+        function initCategories() {
+            const container = document.getElementById("categoryFilters");
+            container.innerHTML = "";
+            categories.forEach(cat => {
+                const btn = document.createElement("button");
+                btn.textContent = cat;
+                btn.className = `px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all shadow-sm border-2 ${
+                    cat === currentCategory
+                        ? "bg-sky-300 text-white border-sky-400 scale-105"
+                        : "bg-white/80 text-[#6B5B7B] border-white hover:bg-sky-50"
+                }`;
+                btn.onclick = () => selectCategory(cat);
+                container.appendChild(btn);
+            });
+        }
+
+        // 切換分類
+        function selectCategory(cat) {
+            currentCategory = cat;
+            filteredCards = cat === "全部" 
+                ? [...allCards] 
+                : allCards.filter(c => c.category === cat);
+            currentIndex = 0;
+            initCategories();
+            renderCard(true);
+        }
+
+        // 渲染卡片內容
+        function renderCard(animate = false) {
+            const card = filteredCards[currentIndex];
+            const cardEl = document.getElementById("flashcard");
+            const wrapper = document.getElementById("cardWrapper");
+
+            // 若目前是翻面狀態，先翻回正面再換文字
+            if (isFlipped) {
+                isFlipped = false;
+                cardEl.classList.remove("is-flipped");
+                document.getElementById("flipBtnText").textContent = "翻轉看答案";
+            }
+
+            if (animate) {
+                wrapper.classList.remove("animate-pop");
+                void wrapper.offsetWidth; // 觸發重繪
+                wrapper.classList.add("animate-pop");
+            }
+
+            // 更新正面
+            document.getElementById("frontCategory").textContent = card.category;
+            document.getElementById("frontIcon").textContent = card.icon;
+            document.getElementById("frontQuestion").textContent = card.question;
+            
+            const hintEl = document.getElementById("frontHint");
+            if (card.hint) {
+                hintEl.textContent = "💡 " + card.hint;
+                hintEl.classList.remove("hidden");
+            } else {
+                hintEl.classList.add("hidden");
+            }
+
+            // 更新背面
+            document.getElementById("backAnswer").textContent = card.answer;
+            document.getElementById("backExplanation").textContent = card.explanation;
+
+            // 更新計數器
+            document.getElementById("cardCounter").textContent = `第 ${currentIndex + 1} / ${filteredCards.length} 題`;
+            document.getElementById("drawnBadge").textContent = `已練習 ${practicedIds.size} 題 ✨`;
+        }
+
+        // 翻轉卡片
+        function flipCard() {
+            const cardEl = document.getElementById("flashcard");
+            isFlipped = !isFlipped;
+            cardEl.classList.toggle("is-flipped", isFlipped);
+            document.getElementById("flipBtnText").textContent = isFlipped ? "翻回題目" : "翻轉看答案";
+
+            // 翻到背面視為練習過該題
+            if (isFlipped) {
+                const currentCard = filteredCards[currentIndex];
+                practicedIds.add(currentCard.id);
+                document.getElementById("drawnBadge").textContent = `已練習 ${practicedIds.size} 題 ✨`;
+            }
+        }
+
+        // 隨機抽題
+        function drawRandomCard() {
+            if (filteredCards.length <= 1) {
+                renderCard(true);
+                return;
+            }
+            let nextIdx;
+            do {
+                nextIdx = Math.floor(Math.random() * filteredCards.length);
+            } while (nextIdx === currentIndex);
+            
+            currentIndex = nextIdx;
+            renderCard(true);
+        }
+
+        // 上一題
+        function prevCard() {
+            currentIndex = (currentIndex - 1 + filteredCards.length) % filteredCards.length;
+            renderCard(true);
+        }
+
+        // 下一題
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % filteredCards.length;
+            renderCard(true);
+        }
+
+        // 鍵盤快捷鍵支援（方便老師投影教學操作）
+        document.addEventListener("keydown", (e) => {
+            if (e.code === "Space") {
+                e.preventDefault();
+                flipCard();
+            } else if (e.code === "ArrowRight") {
+                nextCard();
+            } else if (e.code === "ArrowLeft") {
+                prevCard();
+            }
+        });
+
+        // 初始載入
+        window.onload = function() {
+            initCategories();
+            renderCard(true);
+        };
+    </script>
+</body>
+</html>
